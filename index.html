@@ -1,0 +1,113 @@
+```html
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Las Siete Civilizaciones</title>
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Un mundo compartido. Siete modelos de organización. Cien años de historia.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <div>
+    <div class="eyebrow">SIMULACIÓN HISTÓRICA · 2026—2126</div>
+    <h1>Las Siete Civilizaciones</h1>
+    <p>Un mundo compartido. Siete modelos de organización. Cien años de historia.</p>
+  </div>
+  <div class="yearbox">
+    <span>AÑO DE SIMULACIÓN</span>
+    <strong id="year">0</strong>
+    <small id="phase">Fundación</small>
+  </div>
+</header>
+
+<main>
+  <section class="toolbar">
+    <div>
+      <button id="step">Avanzar 1 año</button>
+      <button id="auto" class="secondary">▶ Iniciar automático</button>
+      <button id="stop" class="secondary" disabled>Ⅱ Pausar</button>
+    </div>
+    <div>
+      <button id="report" class="secondary">Informe de década</button>
+      <button id="reset" class="danger">Reiniciar mundo</button>
+    </div>
+    <div>
+      <button id="export" class="secondary">Guardar copia</button>
+      <button id="import" class="secondary">Importar copia</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <section id="event" class="event hidden"></section>
+
+  <section>
+    <div class="sectionhead">
+      <div>
+        <h2>Las sociedades</h2>
+        <p>Selecciona una civilización para consultar su evolución.</p>
+      </div>
+      <span class="pill">7 AGENTES · MISMO MODELO BASE</span>
+    </div>
+    <div id="societies" class="societies"></div>
+  </section>
+
+  <section class="grid2">
+    <article class="panel">
+      <div class="sectionhead">
+        <div>
+          <h2 id="detail-title">Comparación global</h2>
+          <p id="detail-sub">Bienestar de las siete sociedades</p>
+        </div>
+      </div>
+      <canvas id="chart" height="250"></canvas>
+      <div class="legend" id="legend"></div>
+    </article>
+
+    <article class="panel">
+      <div class="sectionhead">
+        <div>
+          <h2>Relaciones internacionales</h2>
+          <p>Compatibilidad diplomática simplificada</p>
+        </div>
+      </div>
+      <div id="diplomacy" class="diplomacy"></div>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div>
+        <h2>Memoria histórica</h2>
+        <p>Decisiones, resultados y acontecimientos recientes</p>
+      </div>
+      <span class="pill">REGISTRO PERSISTENTE</span>
+    </div>
+    <div id="history" class="history"></div>
+  </section>
+
+  <section class="panel">
+    <div class="sectionhead">
+      <div>
+        <h2>Informe de década</h2>
+        <p id="report-sub">Se genera al solicitarlo</p>
+      </div>
+    </div>
+    <div id="report-content" class="report">
+      Todavía no hay un informe generado.
+    </div>
+  </section>
+
+  <footer>
+    Modelo experimental simplificado. Los índices son unidades internas,
+    no predicciones ni datos de países reales.
+  </footer>
+</main>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
+```
