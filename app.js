@@ -2,7 +2,7 @@
 "use strict";
 
 // LAS SIETE CIVILIZACIONES
-// Motor local: no necesita Python, API ni Render.
+// Motor local: funciona en el navegador, sin Render ni servidor Python.
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = "siete-civilizaciones-partida-v1";
@@ -14,56 +14,49 @@ const COLORS = [
 
 const AGENTS = [
   {
-    key: "monarchy",
-    name: "Monarquía absoluta",
+    key: "monarchy", name: "Monarquía absoluta",
     title: "La Corona",
     description: "Autoridad concentrada en el monarca; administración y reformas desde la Corona.",
     priorities: [.58,.42,.55,.28,.45],
     tax: .27, spending: .52, market: .48, coordination: .72
   },
   {
-    key: "fascist",
-    name: "Dictadura fascista",
+    key: "fascist", name: "Dictadura fascista",
     title: "El Estado",
     description: "Régimen autoritario ultranacionalista y corporativista.",
     priorities: [.62,.36,.43,.08,.30],
     tax: .30, spending: .48, market: .52, coordination: .82
   },
   {
-    key: "communist",
-    name: "Dictadura comunista",
+    key: "communist", name: "Dictadura comunista",
     title: "El Partido",
     description: "Partido único y planificación central con propiedad estatal predominante.",
     priorities: [.48,.76,.78,.12,.55],
     tax: .42, spending: .82, market: .18, coordination: .90
   },
   {
-    key: "athens",
-    name: "Democracia ateniense",
+    key: "athens", name: "Democracia ateniense",
     title: "La Asamblea",
     description: "Democracia directa moderna, con ciudadanía universal y cargos sujetos a control.",
     priorities: [.54,.66,.68,.82,.56],
     tax: .34, spending: .68, market: .52, coordination: .58
   },
   {
-    key: "anarchy",
-    name: "Anarquía federativa",
+    key: "anarchy", name: "Anarquía federativa",
     title: "Las comunidades",
     description: "Cooperación voluntaria, ayuda mutua, cooperativas y federaciones.",
     priorities: [.50,.68,.60,.88,.68],
     tax: .18, spending: .42, market: .58, coordination: .36
   },
   {
-    key: "capitalism",
-    name: "Capitalismo",
+    key: "capitalism", name: "Capitalismo",
     title: "El gobierno y el mercado",
     description: "Propiedad privada, competencia y mercados con regulación e instituciones públicas.",
     priorities: [.78,.42,.48,.68,.45],
     tax: .24, spending: .45, market: .82, coordination: .56
   },
   {
-    key: "neoliberal",
-    name: "Neoliberalismo",
+    key: "neoliberal", name: "Neoliberalismo",
     title: "El gobierno liberalizador",
     description: "Mercados abiertos, liberalización, privatizaciones y menor provisión económica directa.",
     priorities: [.82,.30,.36,.70,.42],
@@ -94,10 +87,6 @@ const START = {
   birth_rate: 14, death_rate: 8, migration_rate: 0,
   research_spending: .5, technology: 35
 };
-
-let game;
-let selected = null;
-let timer = null;
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -150,6 +139,7 @@ function initialGame() {
   };
 }
 
+// GUARDADO LOCAL
 function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(game));
@@ -178,6 +168,7 @@ function loadGame() {
   }
 }
 
+// MOTOR DE POLÍTICAS
 function choosePolicy(agent, state) {
   const p = agent.priorities;
   const crisis = Math.max(0, 60-state.economy);
@@ -203,6 +194,7 @@ function addHistory(year, society, kind, title, detail) {
   if (game.history.length > 3000) game.history.shift();
 }
 
+// AVANZAR UN AÑO
 function stepYear() {
   if (game.year >= 100) return;
 
@@ -235,7 +227,6 @@ function stepYear() {
       else if (year === 90) shockEcon = 1.5+p.investment;
     }
 
-    // ACTIVIDAD ECONÓMICA
     const growth =
       p.investment*2 +
       p.market*1.1 +
@@ -246,7 +237,6 @@ function stepYear() {
 
     s.economy = clamp(s.economy+growth,0,150);
 
-    // CIENCIA Y TECNOLOGÍA
     s.innovation = clamp(
       s.innovation+p.investment*1.25+p.market*.55-.45
     );
@@ -258,7 +248,6 @@ function stepYear() {
     s.education = clamp(s.education+p.education*.9-.35);
     s.health = clamp(s.health+p.services*.75-.28);
 
-    // IGUALDAD Y SOSTENIBILIDAD
     s.equality = clamp(
       s.equality+p.redistribution*.8-p.market*.25-.15
     );
@@ -267,7 +256,6 @@ function stepYear() {
       s.sustainability+p.green*.85-p.investment*.22-.22
     );
 
-    // LIBERTAD
     const libertyCost = {
       fascist: 1.15,
       communist: .85,
@@ -278,7 +266,6 @@ function stepYear() {
       s.freedom+(a.priorities[3]-.48)*.55-libertyCost*.30
     );
 
-    // ESTABILIDAD Y BIENESTAR
     s.stability = clamp(
       s.stability+p.coordination*.55+
       (s.wellbeing-50)*.012+shockStab-.35
@@ -289,7 +276,6 @@ function stepYear() {
       s.freedom*.16+s.equality*.14+s.sustainability*.10
     );
 
-    // PRODUCTIVIDAD Y PIB
     let productivity =
       growth*.002+(s.technology-35)*.00015;
 
@@ -305,7 +291,6 @@ function stepYear() {
       s.population*s.gdp_per_capita/1000000000
     );
 
-    // PRESUPUESTO PÚBLICO
     const previousDebtStock = s.gdp*s.debt/100;
 
     const taxCompliance = clamp(
@@ -348,13 +333,11 @@ function stepYear() {
     s.interest_payments = round(interestPayments);
     s.research_spending = round(researchSpending);
 
-    // EMPLEO
     s.employment = clamp(
       s.employment+(s.economy-50)*.012+
       p.investment*.15-.35,55,99
     );
 
-    // COMERCIO INTERNACIONAL
     const relations = game.diplomacy
       .filter(d => d.a === a.key || d.b === a.key)
       .map(d => d.relation);
@@ -373,7 +356,6 @@ function stepYear() {
       s.trade_volume*(p.market-.5)*.20
     );
 
-    // POBLACIÓN
     s.birth_rate = clamp(
       14-(s.education-50)*.035-(s.economy-50)*.015,
       5,30
@@ -406,7 +388,7 @@ function stepYear() {
     );
   }
 
-  // DIPLOMACIA
+  // RELACIONES DIPLOMÁTICAS
   for (let i=0; i<AGENTS.length; i++) {
     for (let j=i+1; j<AGENTS.length; j++) {
       const a = AGENTS[i];
@@ -455,7 +437,7 @@ function stepYear() {
   render();
 }
 
-// PRESENTACIÓN
+// FUNCIONES VISUALES
 function fmt(n,d=1) {
   const v = Number(n);
   return Number.isFinite(v) ? v.toFixed(d) : "0";
@@ -481,7 +463,7 @@ function bar(label,value) {
 }
 
 function render() {
-  $("year").textContent = game.year;
+  $("year").textContent = 2026+game.year;
 
   $("phase").textContent = game.year===0
     ? "Fundación"
@@ -561,7 +543,7 @@ function renderDiplomacy() {
 function renderHistory() {
   $("history").innerHTML = game.history.slice(-14).reverse().map(h =>
     `<div class="entry">
-      <time>Año ${h.year}</time>
+      <time>${2026+h.year}</time>
       <b>${h.society==="world"?"Mundo":safe(
         AGENTS.find(a=>a.key===h.society)?.name || h.society
       )}</b>
@@ -602,14 +584,12 @@ function drawChart() {
     ? game.societies.filter(s=>s.key===selected)
     : game.societies;
 
-  const history = game.snapshots.length
-    ? game.snapshots
-    : [{
-        year:game.year,
-        societies:game.societies.map(s=>({
-          key:s.key,wellbeing:s.state.wellbeing
-        }))
-      }];
+  const history = [{
+    year:0,
+    societies:AGENTS.map(a=>({
+      key:a.key,wellbeing:50
+    }))
+  },...game.snapshots];
 
   series.forEach(s => {
     const vals = history.map(x =>
@@ -637,9 +617,10 @@ function drawChart() {
   ).join("");
 }
 
-// INFORME DE DÉCADA
+// INFORME
 function makeReport() {
   const decade = Math.floor(game.year/10)*10;
+
   const scores = game.societies.map(s => {
     const v = s.state;
     return {
@@ -669,7 +650,7 @@ function showReport() {
   const r = makeReport();
 
   $("report-sub").textContent =
-    `Año ${r.year} · Informe del periodo ${Math.max(1,r.decade-9)}–${r.decade}`;
+    `Año ${2026+r.year} · Informe del periodo ${2026+Math.max(0,r.decade-9)}–${2026+r.decade}`;
 
   const rows = r.scores.map(s =>
     `<tr>
@@ -797,9 +778,23 @@ $("import-file").onchange = async event => {
   event.target.value = "";
 };
 
+// AJUSTAR GRÁFICO AL TAMAÑO DE PANTALLA
 window.addEventListener("resize",drawChart);
 
-// INICIO
-game = loadGame();
+// INICIAR APLICACIÓN
+let game = loadGame();
+let selected = null;
+let timer = null;
+
 saveGame();
 render();
+
+// REGISTRAR FUNCIONAMIENTO SIN CONEXIÓN
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error(
+        "Error al registrar la aplicación:", error
+      ));
+  });
+}
