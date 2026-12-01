@@ -3,8 +3,8 @@
 
 // =============================================
 // LAS SIETE CIVILIZACIONES
-// Simulación local: 2026–2126
-// No necesita servidor ni conexión a una API.
+// Motor local de simulación 2026-2126
+// Versión 2: evolución reproducible y eventos
 // =============================================
 
 const SAVE_KEY = "siete-civilizaciones-partida-v1";
@@ -100,13 +100,41 @@ const AGENTS = [
 ];
 
 const EVENTS = [
-  { year: 10, title: "Transformación tecnológica", description: "Una nueva ola de innovación modifica la economía mundial." },
-  { year: 20, title: "Crisis económica internacional", description: "Una crisis comercial afecta a las siete sociedades." },
-  { year: 35, title: "Avances médicos", description: "Los descubrimientos médicos abren nuevas posibilidades." },
-  { year: 50, title: "Crisis climática", description: "Los problemas ambientales exigen nuevas respuestas." },
-  { year: 65, title: "Revolución tecnológica", description: "La automatización transforma el trabajo y la producción." },
-  { year: 80, title: "Tensión internacional", description: "Aumentan las tensiones diplomáticas entre sociedades." },
-  { year: 90, title: "Nueva etapa histórica", description: "Las sociedades afrontan los últimos años de la simulación." }
+  {
+    year: 10,
+    title: "Transformación tecnológica",
+    description: "Una nueva ola de innovación modifica la economía mundial."
+  },
+  {
+    year: 20,
+    title: "Crisis económica internacional",
+    description: "Una crisis comercial afecta a las siete sociedades."
+  },
+  {
+    year: 35,
+    title: "Avances médicos",
+    description: "Los descubrimientos médicos abren nuevas posibilidades."
+  },
+  {
+    year: 50,
+    title: "Crisis climática",
+    description: "Los problemas ambientales exigen nuevas respuestas."
+  },
+  {
+    year: 65,
+    title: "Revolución tecnológica",
+    description: "La automatización transforma el trabajo y la producción."
+  },
+  {
+    year: 80,
+    title: "Tensión internacional",
+    description: "Aumentan las tensiones diplomáticas entre sociedades."
+  },
+  {
+    year: 90,
+    title: "Nueva etapa histórica",
+    description: "Las sociedades afrontan los últimos años de la simulación."
+  }
 ];
 
 const START = {
@@ -140,28 +168,36 @@ let timer = null;
 // =============================================
 
 function clamp(value, min = 0, max = 100) {
-  return Math.max(min, Math.min(max, Number(value) || 0));
+  const number = Number(value);
+  if (!Number.isFinite(number)) return min;
+  return Math.max(min, Math.min(max, number));
 }
 
 function round(value, digits = 1) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+
   const factor = Math.pow(10, digits);
-  return Math.round((Number(value) || 0) * factor) / factor;
+  return Math.round(number * factor) / factor;
 }
 
-function randomBetween(min, max) {
-  return min + Math.random() * (max - min);
+function deterministicShock(key, year, amplitude, salt = 0) {
+  let hash = year * 374761393 + salt * 668265263;
+
+  for (let i = 0; i < key.length; i++) {
+    hash = Math.imul(hash ^ key.charCodeAt(i), 2654435761);
+  }
+
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  hash = (hash ^ (hash >>> 16)) >>> 0;
+
+  const normalized = hash / 4294967295;
+
+  return (normalized * 2 - 1) * amplitude;
 }
 
 function formatNumber(value) {
   return new Intl.NumberFormat("es-ES", {
-    maximumFractionDigits: 0
-  }).format(value || 0);
-}
-
-function formatMoney(value) {
-  return new Intl.NumberFormat("es-ES", {
-    style: "currency",
-    currency: "EUR",
     maximumFractionDigits: 0
   }).format(value || 0);
 }
@@ -178,6 +214,10 @@ function escapeHTML(value) {
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function calendarYear(offset) {
+  return 2026 + offset;
 }
 
 // =============================================
@@ -213,14 +253,13 @@ function newGame() {
 
   const diplomacy = {};
 
-  AGENTS.forEach((agent, index) => {
+  AGENTS.forEach(agent => {
     diplomacy[agent.key] = {};
 
-    AGENTS.forEach((other, otherIndex) => {
-      if (agent.key === other.key) return;
-
-      diplomacy[agent.key][other.key] =
-        index < otherIndex ? 10 : 10;
+    AGENTS.forEach(other => {
+      if (agent.key !== other.key) {
+        diplomacy[agent.key][other.key] = 10;
+      }
     });
   });
 
@@ -234,6 +273,57 @@ function newGame() {
     event: null,
     report: null
   };
+}
+
+// =============================================
+// VALIDAR Y REPARAR PARTIDAS
+// =============================================
+
+function normalizeGame(saved) {
+  const fresh = newGame();
+
+  if (
+    !saved ||
+    typeof saved.year !== "number" ||
+    saved.year < 0 ||
+    saved.year > 100 ||
+    !saved.societies
+  ) {
+    return fresh;
+  }
+
+  fresh.year = saved.year;
+  fresh.history = Array.isArray(saved.history) ? saved.history : [];
+  fresh.recent = Array.isArray(saved.recent) ? saved.recent : [];
+  fresh.event = saved.event || null;
+  fresh.report = saved.report || null;
+
+  AGENTS.forEach(agent => {
+    const oldSociety = saved.societies[agent.key];
+
+    if (!oldSociety) return;
+
+    fresh.societies[agent.key] = {
+      ...fresh.societies[agent.key],
+      ...oldSociety
+    };
+  });
+
+  if (saved.diplomacy) {
+    AGENTS.forEach(agent => {
+      AGENTS.forEach(other => {
+        if (agent.key === other.key) return;
+
+        const value = saved.diplomacy[agent.key]?.[other.key];
+
+        if (Number.isFinite(Number(value))) {
+          fresh.diplomacy[agent.key][other.key] = Number(value);
+        }
+      });
+    });
+  }
+
+  return fresh;
 }
 
 // =============================================
@@ -254,18 +344,7 @@ function loadGame() {
 
     if (!saved) return newGame();
 
-    const parsed = JSON.parse(saved);
-
-    if (
-      !parsed ||
-      typeof parsed.year !== "number" ||
-      !parsed.societies ||
-      !parsed.diplomacy
-    ) {
-      return newGame();
-    }
-
-    return parsed;
+    return normalizeGame(JSON.parse(saved));
   } catch (error) {
     console.error("No se pudo cargar la partida:", error);
     return newGame();
@@ -284,9 +363,21 @@ function choosePolicy(agent, state) {
   const educationGap = Math.max(0, 70 - state.education);
 
   return {
-    investment: round(0.35 + p[0] * 0.22 + Math.min(crisis, 30) * 0.004, 3),
-    services: round(0.25 + p[2] * 0.32 + Math.min(serviceGap, 30) * 0.003, 3),
-    education: round(0.25 + p[2] * 0.24 + Math.min(educationGap, 30) * 0.003, 3),
+    investment: round(
+      0.35 + p[0] * 0.22 + Math.min(crisis, 30) * 0.004,
+      3
+    ),
+
+    services: round(
+      0.25 + p[2] * 0.32 + Math.min(serviceGap, 30) * 0.003,
+      3
+    ),
+
+    education: round(
+      0.25 + p[2] * 0.24 + Math.min(educationGap, 30) * 0.003,
+      3
+    ),
+
     green: round(0.18 + p[4] * 0.36, 3),
     redistribution: round(0.12 + p[1] * 0.38, 3),
     tax: agent.tax,
@@ -294,6 +385,66 @@ function choosePolicy(agent, state) {
     market: agent.market,
     coordination: agent.coordination
   };
+}
+
+// =============================================
+// ACONTECIMIENTOS HISTÓRICOS
+// =============================================
+
+function applyEventEffects(event) {
+  if (!event) return;
+
+  AGENTS.forEach(agent => {
+    const s = game.societies[agent.key];
+
+    switch (event.year) {
+      case 10:
+        s.innovation = clamp(s.innovation + 0.6);
+        s.technology = clamp(s.technology + 0.8);
+        break;
+
+      case 20:
+        s.economy = clamp(s.economy - 1.2);
+        s.employment = clamp(s.employment - 0.8);
+        s.stability = clamp(s.stability - 0.4);
+        break;
+
+      case 35:
+        s.health = clamp(s.health + 0.8);
+        break;
+
+      case 50:
+        s.sustainability = clamp(s.sustainability - 1.4);
+        s.economy = clamp(s.economy - 0.4);
+        break;
+
+      case 65:
+        s.innovation = clamp(s.innovation + 1.2);
+        s.technology = clamp(s.technology + 0.8);
+        s.employment = clamp(s.employment - 0.5);
+        break;
+
+      case 80:
+        s.stability = clamp(s.stability - 0.3);
+        break;
+
+      case 90:
+        s.innovation = clamp(s.innovation + 0.5);
+        s.technology = clamp(s.technology + 0.5);
+        break;
+    }
+
+    s.wellbeing = round(
+      (
+        s.health +
+        s.education +
+        s.economy +
+        s.equality +
+        s.freedom +
+        s.sustainability
+      ) / 6
+    );
+  });
 }
 
 // =============================================
@@ -308,11 +459,11 @@ function advanceYear() {
 
   game.year++;
 
-  const globalEvent = EVENTS.find(event => event.year === game.year);
+  const globalEvent = EVENTS.find(
+    event => event.year === game.year
+  );
 
   game.event = globalEvent || null;
-
-  const shocks = {};
 
   AGENTS.forEach(agent => {
     const s = game.societies[agent.key];
@@ -320,13 +471,17 @@ function advanceYear() {
 
     s.policy = policy;
 
-    const shock = globalEvent
-      ? randomBetween(-1.5, 1.5)
-      : randomBetween(-0.6, 0.6);
+    const shock = deterministicShock(
+      agent.key,
+      game.year,
+      globalEvent ? 1.5 : 0.6,
+      1
+    );
 
-    shocks[agent.key] = shock;
+    // -----------------------------------------
+    // ECONOMÍA
+    // -----------------------------------------
 
-    // Economía
     const growth =
       0.45 +
       policy.investment * 1.8 +
@@ -338,7 +493,10 @@ function advanceYear() {
 
     s.economy = clamp(s.economy + growth);
 
-    // Innovación y tecnología
+    // -----------------------------------------
+    // INNOVACIÓN Y TECNOLOGÍA
+    // -----------------------------------------
+
     s.innovation = clamp(
       s.innovation +
       0.25 +
@@ -352,7 +510,10 @@ function advanceYear() {
       s.innovation * 0.012
     );
 
-    // Educación y sanidad
+    // -----------------------------------------
+    // EDUCACIÓN Y SANIDAD
+    // -----------------------------------------
+
     s.education = clamp(
       s.education +
       0.12 +
@@ -366,23 +527,32 @@ function advanceYear() {
       s.technology * 0.003
     );
 
-    // Igualdad
+    // -----------------------------------------
+    // IGUALDAD
+    // -----------------------------------------
+
     s.equality = clamp(
       s.equality +
       policy.redistribution * 0.65 -
       policy.market * 0.12 +
-      randomBetween(-0.25, 0.25)
+      deterministicShock(agent.key, game.year, 0.25, 2)
     );
 
-    // Medio ambiente
+    // -----------------------------------------
+    // MEDIO AMBIENTE
+    // -----------------------------------------
+
     s.sustainability = clamp(
       s.sustainability +
       policy.green * 0.7 -
       policy.investment * 0.08 +
-      randomBetween(-0.15, 0.15)
+      deterministicShock(agent.key, game.year, 0.15, 3)
     );
 
-    // Libertad
+    // -----------------------------------------
+    // LIBERTAD
+    // -----------------------------------------
+
     const freedomChange = {
       monarchy: -0.10,
       fascist: -0.65,
@@ -395,26 +565,46 @@ function advanceYear() {
 
     s.freedom = clamp(s.freedom + freedomChange);
 
-    // Estabilidad
+    // -----------------------------------------
+    // ESTABILIDAD
+    // -----------------------------------------
+
     s.stability = clamp(
       s.stability +
       policy.coordination * 0.25 -
       Math.max(0, 50 - s.economy) * 0.012 +
-      randomBetween(-0.25, 0.25)
+      deterministicShock(agent.key, game.year, 0.25, 4)
     );
 
-    // Empleo
+    // -----------------------------------------
+    // EMPLEO
+    // -----------------------------------------
+
     s.employment = clamp(
       s.employment +
       policy.investment * 0.35 -
       (s.technology > 75 ? 0.12 : 0) +
-      randomBetween(-0.25, 0.25)
+      deterministicShock(agent.key, game.year, 0.25, 5)
     );
 
-    // Deuda y cuentas públicas
-    s.tax_revenue = round(s.gdp * policy.tax, 2);
-    s.public_spending_amount = round(s.gdp * policy.public_spending * 0.13, 2);
-    s.interest_payments = round(s.debt * 0.008, 2);
+    // -----------------------------------------
+    // DEUDA Y CUENTAS PÚBLICAS
+    // -----------------------------------------
+
+    s.tax_revenue = round(
+      s.gdp * policy.tax,
+      2
+    );
+
+    s.public_spending_amount = round(
+      s.gdp * policy.public_spending * 0.13,
+      2
+    );
+
+    s.interest_payments = round(
+      s.debt * 0.008,
+      2
+    );
 
     s.budget_balance = round(
       s.tax_revenue -
@@ -429,7 +619,10 @@ function advanceYear() {
       200
     );
 
+    // -----------------------------------------
     // PIB
+    // -----------------------------------------
+
     const gdpGrowth = 1 + growth / 100;
 
     s.gdp_per_capita = Math.max(
@@ -437,9 +630,19 @@ function advanceYear() {
       s.gdp_per_capita * gdpGrowth
     );
 
-    // Población
-    s.birth_rate = Math.max(4, 14 - s.health * 0.035);
-    s.death_rate = Math.max(3, 10 - s.health * 0.045);
+    // -----------------------------------------
+    // POBLACIÓN
+    // -----------------------------------------
+
+    s.birth_rate = Math.max(
+      4,
+      14 - s.health * 0.035
+    );
+
+    s.death_rate = Math.max(
+      3,
+      10 - s.health * 0.045
+    );
 
     s.migration_rate = round(
       (s.economy - 50) * 0.015 +
@@ -448,11 +651,17 @@ function advanceYear() {
     );
 
     const populationChange =
-      (s.birth_rate - s.death_rate + s.migration_rate) / 1000;
+      (
+        s.birth_rate -
+        s.death_rate +
+        s.migration_rate
+      ) / 1000;
 
     s.population = Math.max(
       100000,
-      Math.round(s.population * (1 + populationChange))
+      Math.round(
+        s.population * (1 + populationChange)
+      )
     );
 
     s.gdp = round(
@@ -460,7 +669,10 @@ function advanceYear() {
       2
     );
 
-    // Bienestar general
+    // -----------------------------------------
+    // BIENESTAR
+    // -----------------------------------------
+
     s.wellbeing = round(
       (
         s.health +
@@ -472,7 +684,10 @@ function advanceYear() {
       ) / 6
     );
 
-    // Legitimidad
+    // -----------------------------------------
+    // LEGITIMIDAD
+    // -----------------------------------------
+
     s.legitimacy = clamp(
       s.legitimacy +
       (s.wellbeing - 50) * 0.015 +
@@ -480,8 +695,15 @@ function advanceYear() {
       (agent.key === "fascist" ? 0.08 : 0)
     );
 
+    // -----------------------------------------
+    // COMERCIO
+    // -----------------------------------------
+
     s.trade_volume = round(
-      Math.max(0, s.trade_volume + policy.market * 0.04),
+      Math.max(
+        0,
+        s.trade_volume + policy.market * 0.04
+      ),
       2
     );
 
@@ -491,9 +713,16 @@ function advanceYear() {
     );
   });
 
+  // Aplicar el acontecimiento después de calcular
+  // la evolución ordinaria de todas las sociedades.
+  applyEventEffects(globalEvent);
+
   updateDiplomacy();
 
-  // Guardar una fotografía anual
+  // -------------------------------------------
+  // GUARDAR FOTOGRAFÍA ANUAL
+  // -------------------------------------------
+
   const snapshot = {
     year: game.year,
     societies: {}
@@ -520,7 +749,7 @@ function advanceYear() {
 
   const eventText = globalEvent
     ? globalEvent.title
-    : `Año ${2025 + game.year}`;
+    : `Año ${calendarYear(game.year)}`;
 
   game.recent.unshift({
     year: game.year,
@@ -543,22 +772,34 @@ function updateDiplomacy() {
       const a = game.societies[agent.key];
       const b = game.societies[other.key];
 
-      const difference = Math.abs(a.wellbeing - b.wellbeing);
+      const difference = Math.abs(
+        a.wellbeing - b.wellbeing
+      );
 
       let change = 0.3 - difference * 0.012;
 
-      if (agent.key === "athens" || other.key === "athens") {
+      if (
+        agent.key === "athens" ||
+        other.key === "athens"
+      ) {
         change += 0.05;
       }
 
-      if (agent.key === "fascist" || other.key === "fascist") {
+      if (
+        agent.key === "fascist" ||
+        other.key === "fascist"
+      ) {
         change -= 0.12;
       }
 
       const current =
-        game.diplomacy[agent.key][other.key] || 10;
+        game.diplomacy[agent.key][other.key] ?? 10;
 
-      const updated = clamp(current + change, -100, 100);
+      const updated = clamp(
+        current + change,
+        -100,
+        100
+      );
 
       game.diplomacy[agent.key][other.key] = updated;
       game.diplomacy[other.key][agent.key] = updated;
@@ -571,7 +812,7 @@ function updateDiplomacy() {
 // =============================================
 
 function generateReport() {
-  const year = 2025 + game.year;
+  const year = calendarYear(game.year);
 
   const rows = AGENTS.map(agent => {
     const s = game.societies[agent.key];
@@ -589,7 +830,9 @@ function generateReport() {
     };
   });
 
-  rows.sort((a, b) => b.wellbeing - a.wellbeing);
+  rows.sort(
+    (a, b) => b.wellbeing - a.wellbeing
+  );
 
   game.report = {
     year,
@@ -602,7 +845,7 @@ function generateReport() {
 }
 
 // =============================================
-// INTERFAZ: TARJETAS DE SOCIEDADES
+// TARJETAS DE SOCIEDADES
 // =============================================
 
 function renderSocieties() {
@@ -660,21 +903,24 @@ function renderSocieties() {
 }
 
 // =============================================
-// INTERFAZ: DETALLE Y GRÁFICO
+// DETALLE Y GRÁFICO
 // =============================================
 
 function renderDetail() {
-  const agent = AGENTS.find(item => item.key === selected);
-  const s = game.societies[selected];
+  const agent = AGENTS.find(
+    item => item.key === selected
+  );
 
   if ($("detail-title")) {
-    $("detail-title").textContent = agent ? agent.name : "Comparación global";
+    $("detail-title").textContent =
+      agent ? agent.name : "Comparación global";
   }
 
   if ($("detail-sub")) {
-    $("detail-sub").textContent = agent
-      ? agent.description
-      : "Bienestar de las siete sociedades";
+    $("detail-sub").textContent =
+      agent
+        ? agent.description
+        : "Bienestar de las siete sociedades";
   }
 
   drawChart();
@@ -701,7 +947,11 @@ function drawChart() {
   if (!history.length) {
     ctx.fillStyle = "#aab5c5";
     ctx.font = "14px sans-serif";
-    ctx.fillText("Avanza un año para empezar a mostrar la evolución.", 12, 35);
+    ctx.fillText(
+      "Avanza un año para empezar a mostrar la evolución.",
+      12,
+      35
+    );
     return;
   }
 
@@ -709,7 +959,6 @@ function drawChart() {
   const graphWidth = width - padding * 2;
   const graphHeight = height - padding * 2;
 
-  // Líneas horizontales
   ctx.strokeStyle = "rgba(180,190,210,0.18)";
   ctx.lineWidth = 1;
 
@@ -727,19 +976,24 @@ function drawChart() {
     : AGENTS;
 
   agentsToDraw.forEach(agent => {
-    const index = AGENTS.findIndex(item => item.key === agent.key);
+    const index = AGENTS.findIndex(
+      item => item.key === agent.key
+    );
 
     ctx.strokeStyle = COLORS[index];
     ctx.lineWidth = 2.5;
     ctx.beginPath();
 
     history.forEach((snapshot, position) => {
-      const value = snapshot.societies[agent.key].wellbeing;
+      const value =
+        snapshot.societies[agent.key].wellbeing;
+
       const x = padding + (
         history.length === 1
           ? 0
           : position / (history.length - 1) * graphWidth
       );
+
       const y = padding + graphHeight * (1 - value / 100);
 
       if (position === 0) {
@@ -759,7 +1013,7 @@ function drawChart() {
 }
 
 // =============================================
-// INTERFAZ: DIPLOMACIA
+// DIPLOMACIA EN PANTALLA
 // =============================================
 
 function renderDiplomacy() {
@@ -772,7 +1026,9 @@ function renderDiplomacy() {
         <thead>
           <tr>
             <th>Sociedad</th>
-            ${AGENTS.map(agent => `<th>${escapeHTML(agent.name.split(" ")[0])}</th>`).join("")}
+            ${AGENTS.map(agent =>
+              `<th>${escapeHTML(agent.name.split(" ")[0])}</th>`
+            ).join("")}
           </tr>
         </thead>
         <tbody>
@@ -803,7 +1059,7 @@ function renderDiplomacy() {
 }
 
 // =============================================
-// INTERFAZ: HISTORIAL
+// HISTORIAL
 // =============================================
 
 function renderHistory() {
@@ -811,20 +1067,21 @@ function renderHistory() {
   if (!container) return;
 
   if (!game.recent.length) {
-    container.innerHTML = "<p>Aún no hay acontecimientos. Avanza el primer año.</p>";
+    container.innerHTML =
+      "<p>Aún no hay acontecimientos. Avanza el primer año.</p>";
     return;
   }
 
   container.innerHTML = game.recent.map(item => `
     <div class="history-item">
-      <strong>${2025 + item.year}</strong>
+      <strong>${calendarYear(item.year)}</strong>
       <span>${escapeHTML(item.text)}</span>
     </div>
   `).join("");
 }
 
 // =============================================
-// INTERFAZ: INFORME
+// INFORME EN PANTALLA
 // =============================================
 
 function renderReport() {
@@ -835,13 +1092,15 @@ function renderReport() {
 
   if (!game.report) {
     subtitle.textContent = "Se genera al solicitarlo.";
-    content.textContent = "Todavía no hay un informe generado.";
+    content.textContent =
+      "Todavía no hay un informe generado.";
     return;
   }
 
   const report = game.report;
 
-  subtitle.textContent = `Informe del año ${report.year}`;
+  subtitle.textContent =
+    `Informe del año ${report.year}`;
 
   content.innerHTML = `
     <p>
@@ -884,7 +1143,7 @@ function renderReport() {
 // =============================================
 
 function render() {
-  const year = 2025 + game.year;
+  const year = calendarYear(game.year);
 
   if ($("year")) {
     $("year").textContent = year;
@@ -892,17 +1151,19 @@ function render() {
 
   if ($("phase")) {
     $("phase").textContent =
-      game.year >= 100
+      game.year >= game.max_year
         ? "Simulación finalizada"
-        : `Año ${game.year} de 100`;
+        : `Año ${game.year} de ${game.max_year}`;
   }
 
   if ($("step")) {
-    $("step").disabled = game.year >= 100;
+    $("step").disabled =
+      game.year >= game.max_year;
   }
 
   if ($("auto")) {
-    $("auto").disabled = game.year >= 100 || timer !== null;
+    $("auto").disabled =
+      game.year >= game.max_year || timer !== null;
   }
 
   if ($("stop")) {
@@ -912,6 +1173,7 @@ function render() {
   if ($("event")) {
     if (game.event) {
       $("event").classList.remove("hidden");
+
       $("event").innerHTML = `
         <strong>${escapeHTML(game.event.title)}</strong>
         <p>${escapeHTML(game.event.description)}</p>
@@ -934,10 +1196,12 @@ function render() {
 // =============================================
 
 function startAuto() {
-  if (timer !== null || game.year >= 100) return;
+  if (timer !== null || game.year >= game.max_year) {
+    return;
+  }
 
   timer = setInterval(() => {
-    if (game.year >= 100) {
+    if (game.year >= game.max_year) {
       stopAuto();
       return;
     }
@@ -983,6 +1247,7 @@ function resetGame() {
 
 function exportGame() {
   const data = JSON.stringify(game, null, 2);
+
   const blob = new Blob([data], {
     type: "application/json"
   });
@@ -991,13 +1256,14 @@ function exportGame() {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = `siete-civilizaciones-${2025 + game.year}.json`;
+  link.download =
+    `siete-civilizaciones-${calendarYear(game.year)}.json`;
 
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // =============================================
@@ -1021,7 +1287,7 @@ function importGame(file) {
         !imported.societies ||
         !imported.diplomacy
       ) {
-        throw new Error("El archivo no tiene el formato esperado.");
+        throw new Error("Formato de partida no válido.");
       }
 
       for (const agent of AGENTS) {
@@ -1032,15 +1298,20 @@ function importGame(file) {
 
       stopAuto();
 
-      game = imported;
+      game = normalizeGame(imported);
       selected = "monarchy";
 
       saveGame();
       render();
 
-      window.alert("La partida se ha importado correctamente.");
+      window.alert(
+        "La partida se ha importado correctamente."
+      );
     } catch (error) {
-      window.alert("No se pudo importar la partida. Comprueba que el archivo sea una copia válida.");
+      window.alert(
+        "No se pudo importar la partida. Comprueba que sea una copia válida."
+      );
+
       console.error(error);
     }
   };
@@ -1088,6 +1359,7 @@ function connectControls() {
   if ($("import-file")) {
     $("import-file").addEventListener("change", event => {
       const file = event.target.files[0];
+
       importGame(file);
       event.target.value = "";
     });
