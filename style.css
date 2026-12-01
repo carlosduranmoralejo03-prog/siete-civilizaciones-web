@@ -239,6 +239,8 @@ button.danger {
   background: linear-gradient(90deg, #6b9bca, #79d5b2);
 }
 
+/* Gráficos */
+
 #chart {
   display: block;
   width: 100%;
@@ -268,6 +270,8 @@ button.danger {
   content: "";
 }
 
+/* Diplomacia */
+
 .relation {
   display: flex;
   flex-wrap: wrap;
@@ -291,6 +295,8 @@ button.danger {
   font-style: normal;
 }
 
+/* Historial */
+
 .entry {
   display: grid;
   grid-template-columns: 75px minmax(100px, 180px) 1fr;
@@ -312,6 +318,170 @@ button.danger {
 .entry small {
   color: var(--muted);
 }
+
+/* Fuerzas militares */
+
+.military {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 14px;
+}
+
+.military-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--panel2);
+  min-width: 0;
+}
+
+.military-card h3 {
+  color: var(--gold);
+}
+
+.military-card p {
+  font-size: .86rem;
+}
+
+.military-doctrine {
+  display: inline-block;
+  margin: 5px 0 10px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #263c50;
+  color: var(--blue);
+  font-size: .75rem;
+}
+
+.military-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.military-stat {
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #101b2b;
+}
+
+.military-stat span {
+  display: block;
+  color: var(--muted);
+  font-size: .74rem;
+}
+
+.military-stat b {
+  display: block;
+  margin-top: 3px;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.military-tech {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: .82rem;
+}
+
+.military-tech strong {
+  color: var(--green);
+}
+
+.military-budget {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* Conflictos internacionales */
+
+.wars {
+  display: grid;
+  gap: 13px;
+}
+
+.war-card {
+  padding: 16px;
+  border: 1px solid #82434b;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #2b202b, #19283d);
+}
+
+.war-card h3 {
+  color: #ffaaaa;
+}
+
+.war-status {
+  display: inline-block;
+  margin: 4px 0 10px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #572b35;
+  color: #ffe4e4;
+  font-size: .76rem;
+  font-weight: 700;
+}
+
+.war-participants {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.war-side {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(11, 18, 32, .55);
+}
+
+.war-side strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--gold);
+}
+
+.war-side p {
+  margin: 5px 0;
+  font-size: .82rem;
+}
+
+.war-result {
+  margin-top: 12px;
+  padding: 11px;
+  border-left: 3px solid var(--gold);
+  border-radius: 5px;
+  background: rgba(232, 195, 107, .08);
+  font-size: .86rem;
+}
+
+.war-peace {
+  border-color: #426d60;
+  background: linear-gradient(135deg, #192e30, #19283d);
+}
+
+.war-peace h3 {
+  color: var(--green);
+}
+
+.war-score {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: .84rem;
+}
+
+.war-score b {
+  color: var(--gold);
+}
+
+/* Informes */
 
 #report-content {
   overflow-x: auto;
@@ -339,6 +509,39 @@ td:first-child {
   text-align: left;
 }
 
+/* Cabeceras de sección */
+
+.sectionhead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sectionhead h2 {
+  margin-bottom: 4px;
+}
+
+.sectionhead p {
+  margin: 0;
+  font-size: .86rem;
+}
+
+.pill {
+  display: inline-block;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--gold);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+
+/* Pie */
+
 footer {
   max-width: 1200px;
   margin: 30px auto;
@@ -346,6 +549,8 @@ footer {
   text-align: center;
   font-size: .8rem;
 }
+
+/* Móviles */
 
 @media (max-width: 600px) {
   body {
@@ -372,7 +577,8 @@ footer {
     font-size: .83rem;
   }
 
-  .societies {
+  .societies,
+  .military {
     grid-template-columns: 1fr;
   }
 
@@ -391,5 +597,17 @@ footer {
 
   #chart {
     height: 210px;
+  }
+
+  .war-participants {
+    grid-template-columns: 1fr;
+  }
+
+  .sectionhead {
+    align-items: flex-start;
+  }
+
+  .military-stats {
+    grid-template-columns: 1fr 1fr;
   }
 }
