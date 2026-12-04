@@ -5,192 +5,186 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="Las Siete Civilizaciones: simulador de sociedades, economía, diplomacia y recursos mundiales.">
-
   <title>Las Siete Civilizaciones</title>
 
-  <link rel="manifest" href="./manifest.webmanifest">
+  <meta
+    name="description"
+    content="Simulador histórico de siete civilizaciones entre 2026 y 2125."
+  >
+
+  <meta name="theme-color" content="#111827">
 
   <link rel="stylesheet" href="./style.css">
 
-  <!-- Leaflet: mapa interactivo -->
+  <!-- Leaflet: estilos del mapa -->
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
   >
+
+  <link rel="manifest" href="./manifest.webmanifest">
+
+  <style>
+    /* Estilos básicos para asegurar que el mapa sea visible */
+    #world-map {
+      width: 100%;
+      height: 520px;
+      min-height: 350px;
+      background: #dbeafe;
+      border-radius: 12px;
+      z-index: 1;
+    }
+
+    .world-map-panel {
+      margin-top: 24px;
+      padding: 16px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    #world-map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    #world-map-info {
+      margin-top: 14px;
+    }
+
+    @media (max-width: 600px) {
+      #world-map {
+        height: 400px;
+        min-height: 300px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
   <header class="main-header">
-    <div class="header-content">
-      <p class="eyebrow">SIMULADOR DE CIVILIZACIONES</p>
-      <h1>Las Siete Civilizaciones</h1>
-      <p class="header-description">
-        Un mundo, siete modelos de sociedad y cien años de historia.
-      </p>
-
-      <div class="date-panel">
-        <div>
-          <span class="date-label">FECHA DE SIMULACIÓN</span>
-          <h2 id="year">Enero 2026</h2>
-        </div>
-
-        <div>
-          <span class="date-label">PROGRESO</span>
-          <p id="phase">Preparando simulación...</p>
-        </div>
-      </div>
-    </div>
+    <h1>Las Siete Civilizaciones</h1>
+    <p>Simulación histórica mundial · 2026–2125</p>
   </header>
 
   <main class="container">
 
-    <!-- CONTROLES -->
-    <section class="panel controls-panel">
-      <h2>Control del tiempo</h2>
+    <!-- PANEL PRINCIPAL -->
+    <section class="panel">
+      <h2>Simulación</h2>
+
+      <div class="simulation-info">
+        <div>
+          <strong>Año:</strong>
+          <span id="year">2026</span>
+        </div>
+
+        <div>
+          <strong>Fase:</strong>
+          <span id="phase">Enero</span>
+        </div>
+
+        <div>
+          <strong>Mes:</strong>
+          <span id="step">1</span>
+        </div>
+      </div>
 
       <div class="controls">
-        <button id="step" type="button">Avanzar mes</button>
-        <button id="auto" type="button">Automático</button>
-        <button id="stop" type="button" disabled>Detener</button>
+        <button id="step" type="button">
+          Avanzar un mes
+        </button>
+
+        <button id="auto" type="button">
+          Simulación automática
+        </button>
+
+        <button id="stop" type="button">
+          Detener
+        </button>
       </div>
 
-      <div id="event" class="event-box hidden"></div>
-    </section>
-
-    <!-- SOCIEDADES -->
-    <section class="section">
-      <div class="section-heading">
-        <p class="eyebrow">LOS SIETE MODELOS</p>
-        <h2>Sociedades</h2>
-        <p>Selecciona una civilización para consultar su evolución.</p>
+      <div id="event" class="event-box">
+        La simulación está preparada.
       </div>
-
-      <div id="societies" class="societies-grid"></div>
     </section>
 
-    <!-- DETALLE Y GRÁFICO -->
+    <!-- CIVILIZACIONES -->
     <section class="panel">
-      <h2 id="detail-title">Comparación global</h2>
-      <p id="detail-sub">Bienestar de las siete sociedades</p>
-
-      <div class="chart-container">
-        <canvas id="chart"></canvas>
-      </div>
-
-      <p class="muted">
-        Evolución histórica del bienestar de cada civilización.
-      </p>
+      <h2>Las siete sociedades</h2>
+      <div id="societies"></div>
     </section>
 
-    <!-- MAPA MUNDIAL -->
-    <section class="panel world-panel">
-      <div class="section-heading">
-        <p class="eyebrow">GEOGRAFÍA Y RECURSOS</p>
-        <h2>Mapa mundial</h2>
-        <p>
-          Explora los territorios y consulta los recursos de cada sociedad.
-        </p>
-      </div>
+    <!-- DETALLES -->
+    <section class="panel">
+      <h2 id="detail-title">Detalles de la sociedad</h2>
 
-      <div class="map-toolbar">
-        <span>Mapa político y económico</span>
-        <span>Selecciona un territorio</span>
-      </div>
+      <p id="detail-sub"></p>
 
-      <div id="world-map"></div>
-
-      <div id="world-map-legend"></div>
-
-      <div id="world-map-info">
-        Selecciona un país del mapa para consultar su sociedad y sus recursos.
-      </div>
+      <canvas id="chart"></canvas>
     </section>
 
     <!-- DIPLOMACIA -->
     <section class="panel">
-      <div class="section-heading">
-        <p class="eyebrow">RELACIONES INTERNACIONALES</p>
-        <h2>Diplomacia</h2>
-        <p>
-          Relaciones diplomáticas entre las siete sociedades.
-        </p>
-      </div>
-
+      <h2>Diplomacia internacional</h2>
       <div id="diplomacy"></div>
     </section>
 
-    <!-- EJÉRCITOS -->
-    <section class="section">
-      <div class="section-heading">
-        <p class="eyebrow">DEFENSA Y TECNOLOGÍA</p>
-        <h2>Fuerzas militares</h2>
-        <p>
-          Capacidades de defensa y desarrollo tecnológico ficticio.
-        </p>
-      </div>
-
-      <div id="military" class="military-grid"></div>
+    <!-- FUERZAS MILITARES -->
+    <section class="panel">
+      <h2>Fuerzas militares</h2>
+      <div id="military"></div>
     </section>
 
     <!-- GUERRAS -->
-    <section class="section">
-      <div class="section-heading">
-        <p class="eyebrow">CONFLICTOS INTERNACIONALES</p>
-        <h2>Conflictos internacionales</h2>
-        <p>
-          Seguimiento de conflictos activos y finalizados.
-        </p>
-      </div>
+    <section class="panel">
+      <h2>Conflictos internacionales</h2>
+      <div id="wars"></div>
+    </section>
 
-      <div id="wars" class="wars-container"></div>
+    <!-- MAPA MUNDIAL -->
+    <section class="panel world-map-panel">
+      <h2>Mapa mundial interactivo</h2>
+
+      <p>
+        Distribución territorial de las siete civilizaciones.
+        Selecciona un territorio para consultar su sociedad.
+      </p>
+
+      <div id="world-map"></div>
+
+      <h3>Leyenda</h3>
+      <div id="world-map-legend"></div>
+
+      <h3>Información territorial</h3>
+      <div id="world-map-info">
+        Selecciona un territorio en el mapa.
+      </div>
     </section>
 
     <!-- INFORMES -->
     <section class="panel">
-      <div class="section-heading">
-        <p class="eyebrow">ANÁLISIS HISTÓRICO</p>
-        <h2>Informes y estadísticas</h2>
-        <p id="report-sub">Fecha actual: Enero 2026</p>
-      </div>
+      <h2>Informes históricos</h2>
 
-      <div class="report-actions">
-        <button id="report" type="button">
-          Consultar informes
-        </button>
-      </div>
+      <p id="report-sub">
+        Evolución histórica de las civilizaciones.
+      </p>
 
-      <div id="report-content">
-        <p>
-          Los informes se guardarán automáticamente al finalizar cada año
-          y cada década.
-        </p>
-      </div>
+      <div id="report"></div>
+      <div id="report-content"></div>
     </section>
 
     <!-- HISTORIAL -->
     <section class="panel">
-      <div class="section-heading">
-        <p class="eyebrow">CRÓNICA DEL MUNDO</p>
-        <h2>Historial de acontecimientos</h2>
-      </div>
-
-      <div id="history">
-        <p>Aún no hay acontecimientos registrados.</p>
-      </div>
+      <h2>Historial de acontecimientos</h2>
+      <div id="history"></div>
     </section>
 
-    <!-- GUARDAR PARTIDA -->
-    <section class="panel save-panel">
-      <div class="section-heading">
-        <p class="eyebrow">GESTIÓN DE PARTIDAS</p>
-        <h2>Guardar y cargar</h2>
-        <p>
-          Tu progreso se guarda automáticamente en este navegador.
-        </p>
-      </div>
+    <!-- PARTIDAS -->
+    <section class="panel">
+      <h2>Gestión de partidas</h2>
 
       <div class="controls">
         <button id="export" type="button">
@@ -201,8 +195,8 @@
           Importar partida
         </button>
 
-        <button id="reset" type="button" class="danger-button">
-          Reiniciar mundo
+        <button id="reset" type="button">
+          Reiniciar simulación
         </button>
       </div>
 
@@ -212,21 +206,31 @@
         accept=".json,application/json"
         hidden
       >
-
     </section>
 
   </main>
 
-  <footer class="main-footer">
-    <p>LAS SIETE CIVILIZACIONES</p>
-    <p>Simulación histórica y social · 2026–2125</p>
+  <footer>
+    <p>Las Siete Civilizaciones · Simulador 2026–2125</p>
   </footer>
 
-  <!-- Leaflet debe cargarse antes de app.js -->
+  <!-- Leaflet: motor del mapa -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Aplicación -->
   <script src="./app.js"></script>
+
+  <!-- Registro del Service Worker -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js")
+          .catch(error => {
+            console.error("Error registrando Service Worker:", error);
+          });
+      });
+    }
+  </script>
 
 </body>
 </html>
