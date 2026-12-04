@@ -1,142 +1,232 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Las Siete Civilizaciones: simulador de sociedades, economía, diplomacia y recursos mundiales.">
+
   <title>Las Siete Civilizaciones</title>
-  <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="Un mundo compartido. Siete modelos de organización. Cien años de historia.">
+
   <link rel="manifest" href="./manifest.webmanifest">
+
   <link rel="stylesheet" href="./style.css">
+
+  <!-- Leaflet: mapa interactivo -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  >
 </head>
+
 <body>
-<header>
-  <div>
-    <div class="eyebrow">SIMULACIÓN HISTÓRICA · 2026—2126</div>
-    <h1>Las Siete Civilizaciones</h1>
-    <p>Un mundo compartido. Siete modelos de organización. Cien años de historia.</p>
-  </div>
-  <div class="yearbox">
-    <span>AÑO DE SIMULACIÓN</span>
-    <strong id="year">2026</strong>
-    <small id="phase">Fundación</small>
-  </div>
-</header>
 
-<main>
-  <section class="toolbar">
-    <div>
-      <button id="step">Avanzar 1 año</button>
-      <button id="auto" class="secondary">▶ Iniciar automático</button>
-      <button id="stop" class="secondary" disabled>Ⅱ Pausar</button>
-    </div>
-    <div>
-      <button id="report" class="secondary">Informe de década</button>
-      <button id="reset" class="danger">Reiniciar mundo</button>
-    </div>
-    <div>
-      <button id="export" class="secondary">Guardar copia</button>
-      <button id="import" class="secondary">Importar copia</button>
-      <input id="import-file" type="file" accept=".json,application/json" hidden>
-    </div>
-  </section>
+  <header class="main-header">
+    <div class="header-content">
+      <p class="eyebrow">SIMULADOR DE CIVILIZACIONES</p>
+      <h1>Las Siete Civilizaciones</h1>
+      <p class="header-description">
+        Un mundo, siete modelos de sociedad y cien años de historia.
+      </p>
 
-  <section id="event" class="event hidden"></section>
+      <div class="date-panel">
+        <div>
+          <span class="date-label">FECHA DE SIMULACIÓN</span>
+          <h2 id="year">Enero 2026</h2>
+        </div>
 
-  <section>
-    <div class="sectionhead">
-      <div>
-        <h2>Las sociedades</h2>
+        <div>
+          <span class="date-label">PROGRESO</span>
+          <p id="phase">Preparando simulación...</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- CONTROLES -->
+    <section class="panel controls-panel">
+      <h2>Control del tiempo</h2>
+
+      <div class="controls">
+        <button id="step" type="button">Avanzar mes</button>
+        <button id="auto" type="button">Automático</button>
+        <button id="stop" type="button" disabled>Detener</button>
+      </div>
+
+      <div id="event" class="event-box hidden"></div>
+    </section>
+
+    <!-- SOCIEDADES -->
+    <section class="section">
+      <div class="section-heading">
+        <p class="eyebrow">LOS SIETE MODELOS</p>
+        <h2>Sociedades</h2>
         <p>Selecciona una civilización para consultar su evolución.</p>
       </div>
-      <span class="pill">7 AGENTES · MISMO MODELO BASE</span>
-    </div>
-    <div id="societies" class="societies"></div>
-  </section>
 
-  <section class="grid2">
-    <article class="panel">
-      <div class="sectionhead">
-        <div>
-          <h2 id="detail-title">Comparación global</h2>
-          <p id="detail-sub">Bienestar de las siete sociedades</p>
-        </div>
+      <div id="societies" class="societies-grid"></div>
+    </section>
+
+    <!-- DETALLE Y GRÁFICO -->
+    <section class="panel">
+      <h2 id="detail-title">Comparación global</h2>
+      <p id="detail-sub">Bienestar de las siete sociedades</p>
+
+      <div class="chart-container">
+        <canvas id="chart"></canvas>
       </div>
-      <canvas id="chart" height="250"></canvas>
-      <div class="legend" id="legend"></div>
-    </article>
 
-    <article class="panel">
-      <div class="sectionhead">
-        <div>
-          <h2>Relaciones internacionales</h2>
-          <p>Compatibilidad diplomática simplificada</p>
-        </div>
+      <p class="muted">
+        Evolución histórica del bienestar de cada civilización.
+      </p>
+    </section>
+
+    <!-- MAPA MUNDIAL -->
+    <section class="panel world-panel">
+      <div class="section-heading">
+        <p class="eyebrow">GEOGRAFÍA Y RECURSOS</p>
+        <h2>Mapa mundial</h2>
+        <p>
+          Explora los territorios y consulta los recursos de cada sociedad.
+        </p>
       </div>
-      <div id="diplomacy" class="diplomacy"></div>
-    </article>
-  </section>
 
-  <!-- NUEVA SECCIÓN MILITAR -->
-  <section class="panel">
-    <div class="sectionhead">
-      <div>
+      <div class="map-toolbar">
+        <span>Mapa político y económico</span>
+        <span>Selecciona un territorio</span>
+      </div>
+
+      <div id="world-map"></div>
+
+      <div id="world-map-legend"></div>
+
+      <div id="world-map-info">
+        Selecciona un país del mapa para consultar su sociedad y sus recursos.
+      </div>
+    </section>
+
+    <!-- DIPLOMACIA -->
+    <section class="panel">
+      <div class="section-heading">
+        <p class="eyebrow">RELACIONES INTERNACIONALES</p>
+        <h2>Diplomacia</h2>
+        <p>
+          Relaciones diplomáticas entre las siete sociedades.
+        </p>
+      </div>
+
+      <div id="diplomacy"></div>
+    </section>
+
+    <!-- EJÉRCITOS -->
+    <section class="section">
+      <div class="section-heading">
+        <p class="eyebrow">DEFENSA Y TECNOLOGÍA</p>
         <h2>Fuerzas militares</h2>
-        <p>Inversión, tecnología y capacidad defensiva de cada civilización.</p>
+        <p>
+          Capacidades de defensa y desarrollo tecnológico ficticio.
+        </p>
       </div>
-      <span class="pill">DEFENSA FUTURISTA</span>
-    </div>
 
-    <div id="military" class="military">
-      <p>Las estadísticas militares aparecerán aquí.</p>
-    </div>
-  </section>
+      <div id="military" class="military-grid"></div>
+    </section>
 
-  <!-- NUEVA SECCIÓN DE CONFLICTOS -->
-  <section class="panel">
-    <div class="sectionhead">
-      <div>
+    <!-- GUERRAS -->
+    <section class="section">
+      <div class="section-heading">
+        <p class="eyebrow">CONFLICTOS INTERNACIONALES</p>
         <h2>Conflictos internacionales</h2>
-        <p>Guerras, declaraciones, resultados y acuerdos de paz.</p>
+        <p>
+          Seguimiento de conflictos activos y finalizados.
+        </p>
       </div>
-    </div>
 
-    <div id="wars" class="wars">
-      <p>Actualmente no hay conflictos registrados.</p>
-    </div>
-  </section>
+      <div id="wars" class="wars-container"></div>
+    </section>
 
-  <section class="panel">
-    <div class="sectionhead">
-      <div>
-        <h2>Memoria histórica</h2>
-        <p>Decisiones, resultados y acontecimientos recientes</p>
+    <!-- INFORMES -->
+    <section class="panel">
+      <div class="section-heading">
+        <p class="eyebrow">ANÁLISIS HISTÓRICO</p>
+        <h2>Informes y estadísticas</h2>
+        <p id="report-sub">Fecha actual: Enero 2026</p>
       </div>
-      <span class="pill">REGISTRO PERSISTENTE</span>
-    </div>
-    <div id="history" class="history"></div>
-  </section>
 
-  <section class="panel">
-    <div class="sectionhead">
-      <div>
-        <h2>Informe de década</h2>
-        <p id="report-sub">Se genera al solicitarlo</p>
+      <div class="report-actions">
+        <button id="report" type="button">
+          Consultar informes
+        </button>
       </div>
-    </div>
-    <div id="report-content" class="report">
-      Todavía no hay un informe generado.
-    </div>
-  </section>
 
-  <footer>
-    Modelo experimental simplificado. Los índices son unidades internas,
-    no predicciones ni datos de países reales. Los conflictos y sistemas
-    militares son simulaciones abstractas y ficticias.
+      <div id="report-content">
+        <p>
+          Los informes se guardarán automáticamente al finalizar cada año
+          y cada década.
+        </p>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section class="panel">
+      <div class="section-heading">
+        <p class="eyebrow">CRÓNICA DEL MUNDO</p>
+        <h2>Historial de acontecimientos</h2>
+      </div>
+
+      <div id="history">
+        <p>Aún no hay acontecimientos registrados.</p>
+      </div>
+    </section>
+
+    <!-- GUARDAR PARTIDA -->
+    <section class="panel save-panel">
+      <div class="section-heading">
+        <p class="eyebrow">GESTIÓN DE PARTIDAS</p>
+        <h2>Guardar y cargar</h2>
+        <p>
+          Tu progreso se guarda automáticamente en este navegador.
+        </p>
+      </div>
+
+      <div class="controls">
+        <button id="export" type="button">
+          Exportar partida
+        </button>
+
+        <button id="import" type="button">
+          Importar partida
+        </button>
+
+        <button id="reset" type="button" class="danger-button">
+          Reiniciar mundo
+        </button>
+      </div>
+
+      <input
+        id="import-file"
+        type="file"
+        accept=".json,application/json"
+        hidden
+      >
+
+    </section>
+
+  </main>
+
+  <footer class="main-footer">
+    <p>LAS SIETE CIVILIZACIONES</p>
+    <p>Simulación histórica y social · 2026–2125</p>
   </footer>
-</main>
 
-<script src="./app.js" defer></script>
+  <!-- Leaflet debe cargarse antes de app.js -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Aplicación -->
+  <script src="./app.js"></script>
+
 </body>
 </html>
