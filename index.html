@@ -14,7 +14,7 @@
 
   <meta name="theme-color" content="#111827">
 
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=4">
 
   <!-- Leaflet: estilos del mapa -->
   <link
@@ -215,7 +215,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Aplicación -->
-  <script src="./app.js"></script>
+  <script src="./app.js?v=4"></script>
 
   <!-- Registro del Service Worker -->
   <script>
@@ -223,7 +223,10 @@
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./service-worker.js")
           .catch(error => {
-            console.error("Error registrando Service Worker:", error);
+            console.error(
+              "Error registrando Service Worker:",
+              error
+            );
           });
       });
     }
